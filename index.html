@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>First Paycheck Simulator</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#121a33;
+      --muted:#93a4c7;
+      --text:#eef3ff;
+      --accent:#7aa7ff;
+      --good:#4ade80;
+      --warn:#fbbf24;
+      --bad:#fb7185;
+      --border:#223056;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 20% 0%, rgba(122,167,255,.25), transparent 55%),
+                  radial-gradient(900px 600px at 90% 20%, rgba(74,222,128,.12), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      line-height:1.35;
+    }
+    header{
+      padding:28px 18px 14px;
+      max-width:1100px;
+      margin:0 auto;
+    }
+    h1{
+      margin:0 0 6px;
+      font-size: clamp(24px, 3vw, 34px);
+      letter-spacing:.2px;
+    }
+    .sub{
+      margin:0;
+      color:var(--muted);
+      max-width: 70ch;
+    }
+    main{
+      max-width:1100px;
+      margin:0 auto;
+      padding:14px 18px 30px;
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:16px;
+    }
+    @media (max-width: 920px){
+      main{grid-template-columns:1fr}
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02));
+      border:1px solid var(--border);
+      border-radius:18px;
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    .card h2{
+      margin:0 0 10px;
+      font-size: 18px;
+      letter-spacing:.2px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    @media (max-width: 520px){
+      .grid{grid-template-columns:1fr}
+    }
+    label{
+      display:block;
+      font-size: 12px;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+    input, select, button, textarea{
+      width:100%;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.18);
+      color:var(--text);
+      padding:10px 11px;
+      font-size:14px;
+      outline:none;
+    }
+    input:focus, select:focus, textarea:focus{
+      border-color: rgba(122,167,255,.8);
+      box-shadow: 0 0 0 3px rgba(122,167,255,.15);
+    }
+    .row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .pill{
+      padding:6px 10px;
+      border:1px solid var(--border);
+      border-radius:999px;
+      background: rgba(0,0,0,.18);
+      color: var(--muted);
+      font-size:12px;
+    }
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+      margin-top:10px;
+    }
+    @media (max-width: 520px){
+      .kpis{grid-template-columns:1fr}
+    }
+    .kpi{
+      padding:12px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.14);
+    }
+    .kpi .label{color:var(--muted); font-size:12px}
+    .kpi .value{font-size:18px; margin-top:4px}
+    .hr{
+      height:1px;
+      background: rgba(255,255,255,.06);
+      margin:14px 0;
+    }
+    .btn{
+      cursor:pointer;
+      border:1px solid rgba(122,167,255,.6);
+      background: rgba(122,167,255,.12);
+      transition: transform .04s ease, background .2s ease, border-color .2s ease;
+      font-weight:600;
+    }
+    .btn:hover{ background: rgba(122,167,255,.18); border-color: rgba(122,167,255,.9);}
+    .btn:active{ transform: translateY(1px);}
+    .btn.secondary{
+      border-color: rgba(147,164,199,.6);
+      background: rgba(147,164,199,.10);
+      font-weight:600;
+    }
+    .btn.danger{
+      border-color: rgba(251,113,133,.55);
+      background: rgba(251,113,133,.10);
+    }
+    .note{
+      color:var(--muted);
+      font-size:12px;
+      margin-top:8px;
+    }
+    .status{
+      display:flex;
+      align-items:flex-start;
+      gap:10px;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.14);
+      margin-top:10px;
+    }
+    .dot{
+      width:10px; height:10px; border-radius:50%;
+      margin-top:4px;
+      background: var(--muted);
+    }
+    .status.good .dot{background: var(--good)}
+    .status.warn .dot{background: var(--warn)}
+    .status.bad .dot{background: var(--bad)}
+    .status .title{font-weight:700}
+    .status .desc{color:var(--muted); font-size:13px; margin-top:2px}
+    .budget-lines{
+      display:grid;
+      gap:10px;
+      margin-top:10px;
+    }
+    .line{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      background: rgba(0,0,0,.14);
+    }
+    .line-top{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      align-items:center;
+      margin-bottom:10px;
+    }
+    .line-top strong{font-size:14px}
+    .line-top span{color:var(--muted); font-size:12px}
+    .slider{
+      width:100%;
+      accent-color: var(--accent);
+    }
+    textarea{
+      min-height: 180px;
+      resize: vertical;
+    }
+    .tiny{
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>First Paycheck Simulator</h1>
+    <p class="sub">
+      Practice reading a paycheck and building a budget like a real teen worker.
+      This tool estimates deductions (for learning only) and scores your budgeting choices.
+    </p>
+  </header>
+
+  <main>
+    <!-- LEFT: Paycheck + Budget -->
+    <section class="card">
+      <h2>1) Build Your Paycheck</h2>
+
+      <div class="grid">
+        <div>
+          <label for="wage">Hourly wage ($/hr)</label>
+          <input id="wage" type="number" min="0" step="0.01" value="12.50"/>
+        </div>
+        <div>
+          <label for="hours">Hours worked (this pay period)</label>
+          <input id="hours" type="number" min="0" step="0.1" value="18"/>
+        </div>
+        <div>
+          <label for="frequency">Pay frequency</label>
+          <select id="frequency">
+            <option value="weekly">Weekly (52 paychecks/year)</option>
+            <option value="biweekly" selected>Biweekly (26 paychecks/year)</option>
+            <option value="semimonthly">Semi-monthly (24 paychecks/year)</option>
+            <option value="monthly">Monthly (12 paychecks/year)</option>
+          </select>
+        </div>
+        <div>
+          <label for="filing">Filing status (estimate)</label>
+          <select id="filing">
+            <option value="single" selected>Single</option>
+            <option value="dependent">Dependent / student</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <button class="btn" id="calcBtn" type="button">Calculate Paycheck</button>
+        <span class="pill" id="assumptionPill">Assumptions: FICA 7.65% + simple federal estimate</span>
+      </div>
+
+      <div class="kpis" aria-live="polite">
+        <div class="kpi">
+          <div class="label">Gross Pay</div>
+          <div class="value" id="gross">$0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Estimated Taxes</div>
+          <div class="value" id="taxes">$0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Net Pay (Take-home)</div>
+          <div class="value" id="net">$0.00</div>
+        </div>
+      </div>
+
+      <div class="hr"></div>
+
+      <h2>2) Budget Your Net Pay</h2>
+      <p class="tiny">Move the sliders. Try to keep your plan realistic, include savings, and handle surprises.</p>
+
+      <div class="budget-lines">
+        <div class="line">
+          <div class="line-top">
+            <strong>Needs (food, gas, phone, etc.)</strong>
+            <span id="needsLabel">$0.00</span>
+          </div>
+          <input class="slider" id="needs" type="range" min="0" max="100" step="1" value="50"/>
+          <div class="tiny">Recommended: ~50–60%</div>
+        </div>
+
+        <div class="line">
+          <div class="line-top">
+            <strong>Wants (fun, clothes, eating out)</strong>
+            <span id="wantsLabel">$0.00</span>
+          </div>
+          <input class="slider" id="wants" type="range" min="0" max="100" step="1" value="30"/>
+          <div class="tiny">Recommended: ~20–30%</div>
+        </div>
+
+        <div class="line">
+          <div class="line-top">
+            <strong>Savings (emergency fund / goals)</strong>
+            <span id="savingsLabel">$0.00</span>
+          </div>
+          <input class="slider" id="savings" type="range" min="0" max="100" step="1" value="20"/>
+          <div class="tiny">Recommended: at least 10%</div>
+        </div>
+      </div>
+
+      <div class="kpis" style="margin-top:12px;">
+        <div class="kpi">
+          <div class="label">Total Budgeted</div>
+          <div class="value" id="totalBudgeted">$0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Remaining</div>
+          <div class="value" id="remaining">$0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Budget Score</div>
+          <div class="value" id="score">—</div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <button class="btn secondary" id="surpriseBtn" type="button">Add Surprise Expense</button>
+        <button class="btn danger" id="resetSurpriseBtn" type="button">Reset Surprise</button>
+      </div>
+      <div class="note" id="surpriseNote">No surprise expense right now.</div>
+
+      <div class="status" id="statusBox">
+        <div class="dot"></div>
+        <div>
+          <div class="title" id="statusTitle">Calculate your paycheck to begin.</div>
+          <div class="desc" id="statusDesc">Then build a budget and watch your score update.</div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <button class="btn" id="copySummaryBtn" type="button">Copy Summary</button>
+        <button class="btn secondary" id="printBtn" type="button">Print</button>
+      </div>
+
+      <p class="note">
+        This simulator is for learning. Tax deductions vary based on location, W-4 settings, and other factors.
+      </p>
+    </section>
+
+    <!-- RIGHT: Summary + How it works -->
+    <aside class="card">
+      <h2>Summary (Auto-generated)</h2>
+      <textarea id="summary" readonly></textarea>
+      <div class="note">Use this in your DECA appendix as “participant output.”</div>
+
+      <div class="hr"></div>
+
+      <h2>How the Score Works</h2>
+      <ul class="tiny">
+        <li><b>Budget Balanced:</b> Total allocations should equal 100% (or very close).</li>
+        <li><b>Savings Included:</b> At least 10% savings earns more points.</li>
+        <li><b>Wants Controlled:</b> Very high wants lowers score.</li>
+        <li><b>Surprise Ready:</b> If you can handle a surprise expense without going negative, score goes up.</li>
+      </ul>
+
+      <div class="hr"></div>
+
+      <h2>Teacher / Judge Note</h2>
+      <p class="tiny">
+        This tool supports the EARN goals:
+        <b>E</b>ducate (paystub), <b>A</b>pply (budget), <b>R</b>esponsible (savings habits), <b>N</b>avigate (surprises).
+      </p>
+    </aside>
+  </main>
+
+  <script>
+    // ---------- Utilities ----------
+    const fmt = (n) => {
+      const num = Number(n);
+      if (!isFinite(num)) return "$0.00";
+      return num.toLocaleString(undefined, { style: "currency", currency: "USD" });
+    };
+
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+    // ---------- Elements ----------
+    const wageEl = document.getElementById("wage");
+    const hoursEl = document.getElementById("hours");
+    const freqEl = document.getElementById("frequency");
+    const filingEl = document.getElementById("filing");
+
+    const grossEl = document.getElementById("gross");
+    const taxesEl = document.getElementById("taxes");
+    const netEl = document.getElementById("net");
+
+    const needsEl = document.getElementById("needs");
+    const wantsEl = document.getElementById("wants");
+    const savingsEl = document.getElementById("savings");
+
+    const needsLabel = document.getElementById("needsLabel");
+    const wantsLabel = document.getElementById("wantsLabel");
+    const savingsLabel = document.getElementById("savingsLabel");
+
+    const totalBudgetedEl = document.getElementById("totalBudgeted");
+    const remainingEl = document.getElementById("remaining");
+    const scoreEl = document.getElementById("score");
+
+    const statusBox = document.getElementById("statusBox");
+    const statusTitle = document.getElementById("statusTitle");
+    const statusDesc = document.getElementById("statusDesc");
+
+    const summaryEl = document.getElementById("summary");
+
+    const calcBtn = document.getElementById("calcBtn");
+    const surpriseBtn = document.getElementById("surpriseBtn");
+    const resetSurpriseBtn = document.getElementById("resetSurpriseBtn");
+    const surpriseNote = document.getElementById("surpriseNote");
+
+    const copySummaryBtn = document.getElementById("copySummaryBtn");
+    const printBtn = document.getElementById("printBtn");
+
+    // ---------- State ----------
+    let gross = 0;
+    let taxes = 0;
+    let net = 0;
+
+    let surpriseExpense = 0;
+
+    // ---------- Tax Estimate (simple + educational) ----------
+    // FICA: 7.65% (SS 6.2% + Medicare 1.45%)
+    // Federal estimate: a simple rate based on annualized income bands (NOT exact withholding).
+    function estimateTaxes(grossPay, frequency, filing) {
+      const payPeriods = ({
+        weekly: 52,
+        biweekly: 26,
+        semimonthly: 24,
+        monthly: 12
+      })[frequency] || 26;
+
+      const annual = grossPay * payPeriods;
+
+      // FICA on gross pay
+      const fica = grossPay * 0.0765;
+
+      // Federal estimate: very simplified bands (educational)
+      // These rates are intentionally simple to avoid pretending to be exact.
+      let federalRate = 0.06; // baseline
+      if (annual < 8000) federalRate = 0.00;
+      else if (annual < 15000) federalRate = 0.03;
+      else if (annual < 25000) federalRate = 0.06;
+      else if (annual < 40000) federalRate = 0.08;
+      else federalRate = 0.10;
+
+      // If dependent/student, assume slightly lower effective federal withholding
+      if (filing === "dependent") federalRate = Math.max(0, federalRate - 0.01);
+
+      const federal = grossPay * federalRate;
+
+      return {
+        fica,
+        federal,
+        total: fica + federal
+      };
+    }
+
+    // ---------- Core Calculations ----------
+    function calculatePaycheck() {
+      const wage = Math.max(0, Number(wageEl.value || 0));
+      const hours = Math.max(0, Number(hoursEl.value || 0));
+      const frequency = freqEl.value;
+      const filing = filingEl.value;
+
+      gross = wage * hours;
+
+      const t = estimateTaxes(gross, frequency, filing);
+      taxes = t.total;
+
+      net = Math.max(0, gross - taxes);
+
+      grossEl.textContent = fmt(gross);
+      taxesEl.textContent = fmt(taxes);
+      netEl.textContent = fmt(net);
+
+      // update budget labels and score
+      updateBudget();
+    }
+
+    function updateBudget() {
+      const needsPct = Number(needsEl.value);
+      const wantsPct = Number(wantsEl.value);
+      const savingsPct = Number(savingsEl.value);
+
+      const totalPct = needsPct + wantsPct + savingsPct;
+
+      // Normalize if user goes over/under? We won't auto-normalize; we'll score it.
+      const needsAmt = net * (needsPct / 100);
+      const wantsAmt = net * (wantsPct / 100);
+      const savingsAmt = net * (savingsPct / 100);
+
+      needsLabel.textContent = fmt(needsAmt);
+      wantsLabel.textContent = fmt(wantsAmt);
+      savingsLabel.textContent = fmt(savingsAmt);
+
+      const totalBudgeted = needsAmt + wantsAmt + savingsAmt;
+      const remaining = net - totalBudgeted - surpriseExpense;
+
+      totalBudgetedEl.textContent = fmt(totalBudgeted);
+      remainingEl.textContent = fmt(remaining);
+
+      const score = computeScore(needsPct, wantsPct, savingsPct, totalPct, remaining);
+      scoreEl.textContent = (net > 0) ? `${score}/100` : "—";
+
+      updateStatus(needsPct, wantsPct, savingsPct, totalPct, remaining, score);
+      updateSummary(needsPct, wantsPct, savingsPct, needsAmt, wantsAmt, savingsAmt, totalPct, totalBudgeted, remaining, score);
+    }
+
+    function computeScore(needsPct, wantsPct, savingsPct, totalPct, remaining) {
+      if (net <= 0) return 0;
+
+      let score = 0;
+
+      // Balance: totalPct close to 100
+      const balanceDiff = Math.abs(100 - totalPct);
+      score += clamp(40 - balanceDiff * 2, 0, 40); // up to 40 points
+
+      // Savings: at least 10%
+      if (savingsPct >= 10) score += clamp(20 + (savingsPct - 10), 0, 30); // 20-30
+      else score += clamp(savingsPct * 2, 0, 20); // up to 20
+
+      // Wants control: prefer <= 30
+      if (wantsPct <= 30) score += 15;
+      else score += clamp(15 - (wantsPct - 30), 0, 15);
+
+      // Needs realism: prefer 45-65
+      if (needsPct >= 45 && needsPct <= 65) score += 10;
+      else score += 6;
+
+      // Surprise readiness: if remaining >= 0 after surprise
+      if (surpriseExpense > 0) {
+        score += (remaining >= 0) ? 5 : 0;
+      } else {
+        score += 5; // small bonus for being ready even without surprise
+      }
+
+      return clamp(Math.round(score), 0, 100);
+    }
+
+    function updateStatus(needsPct, wantsPct, savingsPct, totalPct, remaining, score) {
+      statusBox.classList.remove("good", "warn", "bad");
+
+      if (net <= 0) {
+        statusBox.classList.add("warn");
+        statusTitle.textContent = "Enter your paycheck details and calculate.";
+        statusDesc.textContent = "Once you have net pay, build a budget to see your score.";
+        return;
+      }
+
+      // Priority checks
+      const balanced = Math.abs(100 - totalPct) <= 2;
+      const savingOk = savingsPct >= 10;
+      const notNegative = remaining >= 0;
+
+      if (balanced && savingOk && notNegative && score >= 80) {
+        statusBox.classList.add("good");
+        statusTitle.textContent = "Strong plan — looks realistic and responsible.";
+        statusDesc.textContent = "You balanced the budget, included savings, and handled expenses.";
+      } else if (!notNegative) {
+        statusBox.classList.add("bad");
+        statusTitle.textContent = "Budget problem — you’re negative after expenses.";
+        statusDesc.textContent = "Lower wants, increase balance accuracy, or adjust allocations to cover the surprise.";
+      } else {
+        statusBox.classList.add("warn");
+        let tips = [];
+        if (!balanced) tips.push("make totals ≈ 100%");
+        if (!savingOk) tips.push("raise savings to at least 10%");
+        if (wantsPct > 35) tips.push("reduce wants");
+        statusTitle.textContent = "Good start — refine your plan.";
+        statusDesc.textContent = tips.length ? `Try to ${tips.join(", ")}.` : "Adjust the sliders to improve your score.";
+      }
+    }
+
+    function updateSummary(needsPct, wantsPct, savingsPct, needsAmt, wantsAmt, savingsAmt, totalPct, totalBudgeted, remaining, score) {
+      const lines = [];
+
+      lines.push("FIRST PAYCHECK SIMULATOR — SUMMARY");
+      lines.push("----------------------------------");
+      lines.push(`Gross Pay: ${fmt(gross)}`);
+      lines.push(`Estimated Taxes: ${fmt(taxes)} (FICA + simple federal estimate)`);
+      lines.push(`Net Pay: ${fmt(net)}`);
+
+      if (surpriseExpense > 0) {
+        lines.push(`Surprise Expense: -${fmt(surpriseExpense)}`);
+      } else {
+        lines.push("Surprise Expense: None");
+      }
+
+      lines.push("");
+      lines.push("BUDGET PLAN (of net pay):");
+      lines.push(`Needs:   ${needsPct}%  → ${fmt(needsAmt)}`);
+      lines.push(`Wants:   ${wantsPct}%  → ${fmt(wantsAmt)}`);
+      lines.push(`Savings: ${savingsPct}% → ${fmt(savingsAmt)}`);
+      lines.push(`Total Budgeted: ${fmt(totalBudgeted)} (${totalPct}%)`);
+      lines.push(`Remaining After Budget${surpriseExpense>0 ? " + Surprise" : ""}: ${fmt(remaining)}`);
+      lines.push(`Budget Score: ${net > 0 ? score + "/100" : "—"}`);
+
+      lines.push("");
+      lines.push("NOTES:");
+      lines.push("- Aim for ~50–60% needs, 20–30% wants, and at least 10% savings.");
+      lines.push("- Keep totals close to 100% so your plan matches your real take-home pay.");
+      lines.push("- If a surprise expense makes you negative, adjust your wants or boost savings planning.");
+
+      summaryEl.value = lines.join("\n");
+    }
+
+    // ---------- Surprise Expense ----------
+    function addSurpriseExpense() {
+      if (net <= 0) {
+        surpriseNote.textContent = "Calculate your paycheck first.";
+        return;
+      }
+
+      // Choose a realistic surprise cost based on net pay
+      const options = [
+        { name: "Car gas / extra commute", pct: 0.05 },
+        { name: "Phone bill add-on / repair", pct: 0.08 },
+        { name: "Last-minute school fee", pct: 0.06 },
+        { name: "Birthday gift / social event", pct: 0.07 },
+        { name: "Work shoes / uniform item", pct: 0.09 },
+      ];
+      const pick = options[Math.floor(Math.random() * options.length)];
+      surpriseExpense = Math.max(5, Math.round(net * pick.pct));
+
+      surpriseNote.textContent = `Surprise expense added: ${pick.name} (-${fmt(surpriseExpense)})`;
+      updateBudget();
+    }
+
+    function resetSurprise() {
+      surpriseExpense = 0;
+      surpriseNote.textContent = "No surprise expense right now.";
+      updateBudget();
+    }
+
+    // ---------- Events ----------
+    calcBtn.addEventListener("click", calculatePaycheck);
+
+    [needsEl, wantsEl, savingsEl].forEach(el => {
+      el.addEventListener("input", updateBudget);
+    });
+
+    // keep sliders from exceeding 100 too wildly: optional helper
+    function softClampSliders(changed) {
+      // If total exceeds 120, gently reduce the other sliders.
+      const n = Number(needsEl.value), w = Number(wantsEl.value), s = Number(savingsEl.value);
+      const total = n + w + s;
+      if (total <= 120) return;
+
+      const excess = total - 120;
+      if (changed !== wantsEl && Number(wantsEl.value) > 0) wantsEl.value = clamp(Number(wantsEl.value) - excess, 0, 100);
+      else if (changed !== needsEl && Number(needsEl.value) > 0) needsEl.value = clamp(Number(needsEl.value) - excess, 0, 100);
+      else if (changed !== savingsEl && Number(savingsEl.value) > 0) savingsEl.value = clamp(Number(savingsEl.value) - excess, 0, 100);
+
+      updateBudget();
+    }
+    needsEl.addEventListener("change", () => softClampSliders(needsEl));
+    wantsEl.addEventListener("change", () => softClampSliders(wantsEl));
+    savingsEl.addEventListener("change", () => softClampSliders(savingsEl));
+
+    surpriseBtn.addEventListener("click", addSurpriseExpense);
+    resetSurpriseBtn.addEventListener("click", resetSurprise);
+
+    copySummaryBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(summaryEl.value);
+        copySummaryBtn.textContent = "Copied!";
+        setTimeout(() => (copySummaryBtn.textContent = "Copy Summary"), 1200);
+      } catch (e) {
+        alert("Copy failed. Select the text and copy manually.");
+      }
+    });
+
+    printBtn.addEventListener("click", () => window.print());
+
+    // initial compute
+    calculatePaycheck();
+  </script>
+</body>
+</html>
